@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lefa — Share Your Story</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .record-hero {
+      background: linear-gradient(160deg, var(--brown) 60%, var(--brown-mid) 100%);
+      color: var(--nude-light);
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+    .record-hero h1 { font-size: 2.2rem; color: var(--gold); margin-bottom: 0.5rem; }
+    .record-hero p  { color: var(--nude); font-size: 1rem; }
+
+    .record-container { max-width: 750px; margin: 3rem auto; padding: 0 1.5rem; }
+
+    .card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 16px rgba(92,51,23,0.08);
+    }
+    .card h2 {
+      font-size: 1.2rem;
+      color: var(--brown);
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .mic-area { text-align: center; padding: 1rem 0; }
+    .mic-btn {
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      background: var(--brown);
+      border: none; cursor: pointer;
+      font-size: 2.5rem; color: white;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px rgba(92,51,23,0.3);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mic-btn:hover { background: var(--brown-mid); transform: scale(1.05); }
+    .mic-btn.recording { background: #C0392B; animation: pulse 1.2s infinite; }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(192,57,43,0.5); }
+      70%  { box-shadow: 0 0 0 18px rgba(192,57,43,0); }
+      100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); }
+    }
+
+    .mic-status { margin-top: 1rem; font-size: 0.95rem; color: var(--muted); font-style: italic; }
+    .mic-status.active { color: #C0392B; font-weight: 600; }
+
+    /* clear button row */
+    .transcript-controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.75rem;
+    }
+    .clear-btn {
+      background: none;
+      border: 1.5px solid var(--nude-dark);
+      color: var(--muted);
+      padding: 0.35rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .clear-btn:hover { border-color: #C0392B; color: #C0392B; }
+
+    .transcript-box {
+      min-height: 120px;
+      background: var(--nude-light);
+      border: 2px solid var(--nude-dark);
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 1rem;
+      color: var(--text);
+      line-height: 1.8;
+      margin-top: 0.5rem;
+    }
+    .transcript-box.empty { color: var(--muted); font-style: italic; }
+
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-size: 0.9rem; font-weight: 600; color: var(--brown); margin-bottom: 0.4rem; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%; padding: 0.75rem 1rem;
+      border: 2px solid var(--nude-dark);
+      border-radius: 6px; font-size: 0.95rem;
+      font-family: inherit; color: var(--text);
+      background: var(--nude-light); transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { outline: none; border-color: var(--brown); }
+    .form-group textarea { min-height: 100px; resize: vertical; }
+
+    .translate-row { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
+    .translate-row .form-group { flex: 1; margin-bottom: 0; }
+
+    .translation-result {
+      margin-top: 1rem;
+      background: var(--nude-light);
+      border-left: 4px solid var(--gold);
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 1rem; color: var(--text);
+      line-height: 1.8; display: none;
+    }
+    .translation-result.visible { display: block; }
+    .translation-label { font-size: 0.8rem; font-weight: 600; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.4rem; }
+
+    .submit-area { text-align: center; padding-top: 0.5rem; }
+    .submit-btn {
+      background: var(--brown); color: var(--nude-light);
+      border: none; padding: 1rem 3rem;
+      font-size: 1.1rem; font-weight: 700;
+      border-radius: 6px; cursor: pointer;
+      transition: background 0.2s; font-family: inherit;
+    }
+    .submit-btn:hover { background: var(--brown-mid); }
+
+    .success-msg {
+      display: none;
+      background: #D4EDDA; border: 1px solid #28A745;
+      color: #155724; padding: 1rem 1.5rem;
+      border-radius: 8px; margin-top: 1rem;
+      text-align: center; font-weight: 600;
+    }
+    .success-msg.visible { display: block; }
+
+    .step-badge {
+      display: inline-block; background: var(--gold);
+      color: var(--brown); width: 28px; height: 28px;
+      border-radius: 50%; text-align: center;
+      line-height: 28px; font-weight: 700;
+      font-size: 0.9rem; flex-shrink: 0;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="logo">LE<span>FA</span></div>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="record.html">Share a Story</a></li>
+      <li><a href="map.html">Story Map</a></li>
+      <li><a href="stories.html">Archive</a></li>
+    </ul>
+  </nav>
+
+  <div class="record-hero">
+    <h1>Share Your Story</h1>
+    <p>Your voice belongs in the archive. Record it, translate it, pin it on the map.</p>
+  </div>
+
+  <div class="record-container">
+
+    <!-- STEP 1 -->
+    <div class="card">
+      <h2><span class="step-badge">1</span> Record Your Voice</h2>
+      <p class="hint" style="margin-bottom:1rem;">
+        Click the mic and speak. Your words appear automatically. Click again to stop. Use the Clear button to start over.
+        Works best in Google Chrome.
+      </p>
+
+      <div class="mic-area">
+        <button class="mic-btn" id="micBtn" onclick="toggleRecording()" title="Click to record">
+          🎙️
+        </button>
+        <p class="mic-status" id="micStatus">Click the mic to start recording</p>
+      </div>
+
+      <div class="transcript-box empty" id="transcriptBox">
+        Your words will appear here as you speak...
+      </div>
+
+      <div class="transcript-controls">
+        <button class="clear-btn" onclick="clearTranscript()">🗑️ Clear & Start Over</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="card">
+      <h2><span class="step-badge">2</span> Story Details</h2>
+
+      <div class="form-group">
+        <label for="storyTitle">Story Title</label>
+        <input type="text" id="storyTitle" placeholder="e.g. How my gogo used to greet the sunrise" />
+      </div>
+
+      <div class="form-group">
+        <label for="storyteller">Your Name</label>
+        <input type="text" id="storyteller" placeholder="e.g. Nontando Masuku" />
+      </div>
+
+      <div class="form-group">
+        <label for="community">Community / Area</label>
+        <input type="text" id="community" placeholder="e.g. Soweto, Limpopo, KwaMashu..." />
+      </div>
+
+      <div class="form-group">
+        <label for="province">Province</label>
+        <select id="province">
+          <option value="">— Select Province —</option>
+          <option value="Gauteng">Gauteng</option>
+          <option value="Limpopo">Limpopo</option>
+          <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+          <option value="Western Cape">Western Cape</option>
+          <option value="Eastern Cape">Eastern Cape</option>
+          <option value="Mpumalanga">Mpumalanga</option>
+          <option value="North West">North West</option>
+          <option value="Free State">Free State</option>
+          <option value="Northern Cape">Northern Cape</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="language">Language of Story</label>
+        <select id="language">
+          <option value="">— Select Language —</option>
+          <option value="en">English</option>
+          <option value="zu">isiZulu</option>
+          <option value="xh">isiXhosa</option>
+          <option value="nso">Sepedi (Northern Sotho)</option>
+          <option value="st">Sesotho</option>
+          <option value="tn">Setswana</option>
+          <option value="ts">Xitsonga</option>
+          <option value="ve">Tshivenda</option>
+          <option value="ss">siSwati</option>
+          <option value="nr">isiNdebele</option>
+          <option value="af">Afrikaans</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="storyText">Your Story</label>
+        <p class="hint">This auto-fills from your recording above. You can edit it here.</p>
+        <textarea id="storyText" placeholder="Type or edit your story here..."></textarea>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="card">
+      <h2><span class="step-badge">3</span> Translate Your Story</h2>
+      <p class="hint" style="margin-bottom:1rem;">
+        Make your story readable by family in their own language.
+        Note: some African languages have limited translation support — English, Zulu, Xhosa, Afrikaans and Sotho work best.
+      </p>
+
+      <div class="translate-row">
+        <div class="form-group">
+          <label for="translateTo">Translate into</label>
+          <select id="translateTo">
+            <option value="">— Choose a language —</option>
+            <option value="zu">isiZulu</option>
+            <option value="xh">isiXhosa</option>
+            <option value="af">Afrikaans</option>
+            <option value="st">Sesotho</option>
+            <option value="tn">Setswana</option>
+            <option value="ts">Xitsonga</option>
+            <option value="nso">Sepedi</option>
+            <option value="en">English</option>
+            <option value="fr">French</option>
+            <option value="pt">Portuguese</option>
+            <option value="sw">Swahili</option>
+            <option value="yo">Yoruba</option>
+            <option value="ha">Hausa</option>
+            <option value="ar">Arabic</option>
+          </select>
+        </div>
+        <button class="btn" onclick="translateStory()" style="margin-bottom:1.2rem; white-space:nowrap;">
+          Translate →
+        </button>
+      </div>
+
+      <div class="translation-result" id="translationResult">
+        <div class="translation-label" id="translationLabel">Translation</div>
+        <div id="translationText">...</div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="card">
+      <h2><span class="step-badge">4</span> Add to the Archive</h2>
+      <p class="hint" style="margin-bottom:1.5rem;">
+        Your story will be pinned on the Lefa map and added to the community archive.
+      </p>
+      <div class="submit-area">
+        <button class="submit-btn" id="submitBtn" onclick="submitStory()">
+          🌍 &nbsp; Submit My Story
+        </button>
+        <div class="success-msg" id="successMsg">
+          ✅ Your story has been added to the Lefa archive!
+          Go to the <a href="map.html" style="color:var(--brown); font-weight:600;">Story Map</a> to see it pinned.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <p><span>Lefa</span> — Reclaiming African Voices &nbsp;|&nbsp; AADHiH Hackathon 2026</p>
+    <p class="built-by">Built with 🤎 in South Africa by <span>Nontando Masuku</span></p>
+  </footer>
+
+  <script>
+    let recognition;
+    let isRecording = false;
+    let fullTranscript = '';
+
+    // ── CLEAR TRANSCRIPT ──
+    function clearTranscript() {
+      if (isRecording) stopRecording();
+      fullTranscript = '';
+      const box = document.getElementById('transcriptBox');
+      box.innerHTML = 'Your words will appear here as you speak...';
+      box.classList.add('empty');
+      document.getElementById('storyText').value = '';
+      document.getElementById('micStatus').textContent = 'Click the mic to start recording';
+      document.getElementById('micStatus').classList.remove('active');
+    }
+
+    // ── TOGGLE RECORDING ──
+    function toggleRecording() {
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('Speech recognition only works in Google Chrome. Please open this page in Chrome.');
+        return;
+      }
+      if (isRecording) { stopRecording(); } else { startRecording(); }
+    }
+
+    function startRecording() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-ZA';
+
+      recognition.onstart = function() {
+        isRecording = true;
+        document.getElementById('micBtn').classList.add('recording');
+        document.getElementById('micBtn').textContent = '⏹️';
+        document.getElementById('micStatus').textContent = '🔴 Recording... speak now';
+        document.getElementById('micStatus').classList.add('active');
+        document.getElementById('transcriptBox').classList.remove('empty');
+      };
+
+      recognition.onresult = function(event) {
+        let interim = '';
+        let final = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            final += event.results[i][0].transcript + ' ';
+          } else {
+            interim += event.results[i][0].transcript;
+          }
+        }
+        fullTranscript += final;
+        document.getElementById('transcriptBox').innerHTML =
+          fullTranscript +
+          '<span style="color:var(--muted); font-style:italic;">' + interim + '</span>';
+        document.getElementById('storyText').value = fullTranscript;
+      };
+
+      recognition.onerror = function(e) {
+        stopRecording();
+        if (e.error === 'not-allowed') {
+          alert('Microphone access was blocked. Please allow microphone access in your browser and try again.');
+        }
+      };
+
+      recognition.onend = function() {
+        if (isRecording) recognition.start();
+      };
+
+      recognition.start();
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      if (recognition) recognition.stop();
+      document.getElementById('micBtn').classList.remove('recording');
+      document.getElementById('micBtn').textContent = '🎙️';
+      document.getElementById('micStatus').textContent = '✅ Recording stopped. Click mic to continue, or Clear to start over.';
+      document.getElementById('micStatus').classList.remove('active');
+    }
+
+    // ── TRANSLATION ──
+    const langNames = {
+      zu: 'isiZulu', xh: 'isiXhosa', af: 'Afrikaans',
+      st: 'Sesotho', tn: 'Setswana', ts: 'Xitsonga',
+      nso: 'Sepedi', en: 'English', fr: 'French',
+      pt: 'Portuguese', sw: 'Swahili', yo: 'Yoruba',
+      ha: 'Hausa', ar: 'Arabic'
+    };
+
+    // MyMemory language pair mapping
+    // Some SA languages need specific codes
+    const langPairs = {
+      zu: 'en|zu', xh: 'en|xh', af: 'en|af',
+      st: 'en|st', tn: 'en|tn', ts: 'en|ts',
+      nso: 'en|nso', en: 'auto|en', fr: 'en|fr',
+      pt: 'en|pt', sw: 'en|sw', yo: 'en|yo',
+      ha: 'en|ha', ar: 'en|ar'
+    };
+
+    async function translateStory() {
+      const text = document.getElementById('storyText').value.trim();
+      const targetLang = document.getElementById('translateTo').value;
+
+      if (!text) { alert('Please add your story text in Step 2 first.'); return; }
+      if (!targetLang) { alert('Please choose a language to translate into.'); return; }
+
+      const resultBox   = document.getElementById('translationResult');
+      const resultText  = document.getElementById('translationText');
+      const resultLabel = document.getElementById('translationLabel');
+
+      resultText.textContent = 'Translating... please wait ⏳';
+      resultBox.classList.add('visible');
+
+      try {
+        const pair = langPairs[targetLang] || `en|${targetLang}`;
+        const url  = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (data.responseStatus === 200) {
+          resultLabel.textContent = `Translated into ${langNames[targetLang] || targetLang}`;
+          resultText.textContent  = data.responseData.translatedText;
+        } else {
+          resultLabel.textContent = 'Translation note';
+          resultText.textContent  =
+            `Could not translate into ${langNames[targetLang]} automatically. ` +
+            `This language may have limited support in the free translation service. ` +
+            `You can type the translation manually in the story text box above.`;
+        }
+      } catch (err) {
+        resultText.textContent = 'Could not connect. Please check your internet connection and try again.';
+      }
+    }
+
+    // ── SUBMIT ──
+    function submitStory() {
+      const title       = document.getElementById('storyTitle').value.trim();
+      const storyteller = document.getElementById('storyteller').value.trim();
+      const community   = document.getElementById('community').value.trim();
+      const province    = document.getElementById('province').value;
+      const language    = document.getElementById('language').value;
+      const text        = document.getElementById('storyText').value.trim();
+
+      if (!title || !text || !province) {
+        alert('Please fill in at least a Title, your Story, and your Province before submitting.');
+        return;
+      }
+
+      const coords = {
+        'Gauteng':       { lat: -26.2041, lng: 28.0473 },
+        'Limpopo':       { lat: -23.4013, lng: 29.4179 },
+        'KwaZulu-Natal': { lat: -28.5305, lng: 30.8958 },
+        'Western Cape':  { lat: -33.9249, lng: 18.4241 },
+        'Eastern Cape':  { lat: -32.2968, lng: 26.4194 },
+        'Mpumalanga':    { lat: -25.5653, lng: 30.5279 },
+        'North West':    { lat: -26.6638, lng: 25.2838 },
+        'Free State':    { lat: -28.4541, lng: 26.7968 },
+        'Northern Cape': { lat: -29.0467, lng: 21.8569 },
+      };
+
+      const storyLangNames = {
+        en:'English', zu:'isiZulu', xh:'isiXhosa', nso:'Sepedi',
+        st:'Sesotho', tn:'Setswana', ts:'Xitsonga',
+        ve:'Tshivenda', ss:'siSwati', nr:'isiNdebele', af:'Afrikaans'
+      };
+
+      const story = {
+        id:          Date.now(),
+        title,
+        storyteller: storyteller || 'Anonymous',
+        community:   community || province,
+        province,
+        language:    storyLangNames[language] || language,
+        text,
+        date:        new Date().toLocaleDateString('en-ZA'),
+        lat:         coords[province]?.lat || -28.5,
+        lng:         coords[province]?.lng || 24.7,
+      };
+
+      const existing = JSON.parse(localStorage.getItem('lefaStories') || '[]');
+      existing.push(story);
+      localStorage.setItem('lefaStories', JSON.stringify(existing));
+
+      document.getElementById('successMsg').classList.add('visible');
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('submitBtn').textContent = '✅ Story Submitted';
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+  </script>
+
+</body>
+</html>

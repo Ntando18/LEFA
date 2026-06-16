@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lefa — Story Archive</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .archive-hero {
+      background: linear-gradient(160deg, var(--brown) 60%, var(--brown-mid) 100%);
+      color: var(--nude-light);
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+    .archive-hero h1 { font-size: 2.2rem; color: var(--gold); margin-bottom: 0.5rem; }
+    .archive-hero p  { color: var(--nude); font-size: 1rem; }
+
+    /* ── SEARCH & FILTERS ── */
+    .filters-bar {
+      background: var(--nude-light);
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid var(--nude-dark);
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      padding: 0.6rem 1rem;
+      border: 2px solid var(--nude-dark);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+    }
+    .search-box:focus { outline: none; border-color: var(--brown); }
+
+    .filter-select {
+      padding: 0.6rem 1rem;
+      border: 2px solid var(--nude-dark);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      cursor: pointer;
+    }
+    .filter-select:focus { outline: none; border-color: var(--brown); }
+
+    .result-count {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-left: auto;
+    }
+
+    /* ── ARCHIVE GRID ── */
+    .archive-container {
+      max-width: 1100px;
+      margin: 2.5rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .stories-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    /* ── STORY CARD ── */
+    .story-card {
+      background: var(--white);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 16px rgba(92,51,23,0.08);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+    .story-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 28px rgba(92,51,23,0.15);
+    }
+
+    .card-top {
+      background: var(--brown);
+      padding: 1rem 1.2rem 0.8rem;
+      position: relative;
+    }
+
+    .card-lang-badge {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--brown);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--nude-light);
+      line-height: 1.4;
+    }
+
+    .card-body {
+      padding: 1rem 1.2rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-excerpt {
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.7;
+      flex: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      margin-top: 1rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--nude-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .card-location {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .card-date {
+      font-size: 0.78rem;
+      color: var(--nude-dark);
+    }
+
+    .card-footer {
+      padding: 0.8rem 1.2rem;
+      background: var(--nude-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .read-btn {
+      background: var(--brown);
+      color: var(--nude-light);
+      border: none;
+      padding: 0.45rem 1rem;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+    .read-btn:hover { background: var(--brown-mid); }
+
+    .translate-mini-btn {
+      background: none;
+      border: 1.5px solid var(--nude-dark);
+      color: var(--muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .translate-mini-btn:hover { border-color: var(--brown); color: var(--brown); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26,26,26,0.7);
+      z-index: 9998;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--white);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.3);
+    }
+
+    .modal-header {
+      background: var(--brown);
+      padding: 1.2rem 1.5rem;
+      border-radius: 14px 14px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+      color: var(--gold);
+      line-height: 1.4;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--nude-light);
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .modal-body { padding: 1.5rem; }
+
+    .modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .modal-tag {
+      background: var(--nude-light);
+      border: 1px solid var(--nude-dark);
+      color: var(--brown);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .modal-text {
+      font-size: 0.97rem;
+      color: var(--text);
+      line-height: 1.95;
+      border-top: 2px solid var(--nude-light);
+      padding-top: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-storyteller {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 1.5rem;
+    }
+
+    /* translate inside modal */
+    .modal-translate {
+      background: var(--nude-light);
+      border-radius: 10px;
+      padding: 1.2rem;
+      border: 1.5px solid var(--nude-dark);
+    }
+
+    .modal-translate h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--brown);
+      margin-bottom: 0.8rem;
+    }
+
+    .modal-translate-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .modal-translate-row select {
+      flex: 1;
+      padding: 0.55rem 0.8rem;
+      border: 2px solid var(--nude-dark);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+    }
+    .modal-translate-row select:focus { outline: none; border-color: var(--brown); }
+
+    .modal-translate-btn {
+      background: var(--brown);
+      color: var(--nude-light);
+      border: none;
+      padding: 0.55rem 1rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .modal-translate-btn:hover { background: var(--brown-mid); }
+
+    .modal-translation-result {
+      display: none;
+      margin-top: 1rem;
+      border-top: 1.5px solid var(--nude-dark);
+      padding-top: 1rem;
+    }
+    .modal-translation-result.visible { display: block; }
+
+    .modal-translation-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-translation-text {
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.85;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+    .empty-state .big { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state p { font-size: 1rem; margin-bottom: 1.5rem; }
+
+    /* ── STATS ── */
+    .archive-stats {
+      background: var(--brown);
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      padding: 1.2rem 2rem;
+      flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-number { font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+    .stat-label  { font-size: 0.8rem; color: var(--nude); text-transform: uppercase; letter-spacing: 1px; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="logo">LE<span>FA</span></div>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="record.html">Share a Story</a></li>
+      <li><a href="map.html">Story Map</a></li>
+      <li><a href="stories.html">Archive</a></li>
+    </ul>
+  </nav>
+
+  <div class="archive-hero">
+    <h1>📚 The Archive</h1>
+    <p>Every story preserved here is a piece of Africa that will not be forgotten.</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="archive-stats">
+    <div class="stat">
+      <div class="stat-number" id="statTotal">0</div>
+      <div class="stat-label">Stories</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="statProvinces">0</div>
+      <div class="stat-label">Provinces</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="statLanguages">0</div>
+      <div class="stat-label">Languages</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="statPeople">0</div>
+      <div class="stat-label">Storytellers</div>
+    </div>
+  </div>
+
+  <!-- SEARCH & FILTERS -->
+  <div class="filters-bar">
+    <input
+      class="search-box"
+      type="text"
+      id="searchInput"
+      placeholder="🔍  Search stories, communities, storytellers..."
+      oninput="filterArchive()"
+    />
+
+    <select class="filter-select" id="filterProvince" onchange="filterArchive()">
+      <option value="all">All Provinces</option>
+      <option value="Gauteng">Gauteng</option>
+      <option value="Limpopo">Limpopo</option>
+      <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+      <option value="Western Cape">Western Cape</option>
+      <option value="Eastern Cape">Eastern Cape</option>
+      <option value="Mpumalanga">Mpumalanga</option>
+      <option value="North West">North West</option>
+      <option value="Free State">Free State</option>
+      <option value="Northern Cape">Northern Cape</option>
+    </select>
+
+    <select class="filter-select" id="filterLang" onchange="filterArchive()">
+      <option value="all">All Languages</option>
+      <option value="isiZulu">isiZulu</option>
+      <option value="isiXhosa">isiXhosa</option>
+      <option value="Sepedi">Sepedi</option>
+      <option value="Sesotho">Sesotho</option>
+      <option value="Setswana">Setswana</option>
+      <option value="Afrikaans">Afrikaans</option>
+      <option value="Xitsonga">Xitsonga</option>
+      <option value="Tshivenda">Tshivenda</option>
+      <option value="English">English</option>
+    </select>
+
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <!-- STORIES GRID -->
+  <div class="archive-container">
+    <div class="stories-grid" id="storiesGrid"></div>
+  </div>
+
+  <!-- READ MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle"></h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-meta" id="modalMeta"></div>
+        <div class="modal-text"  id="modalText"></div>
+        <div class="modal-storyteller" id="modalStoryteller"></div>
+
+        <!-- TRANSLATE IN MODAL -->
+        <div class="modal-translate">
+          <h4>🌍 Read this story in another language</h4>
+          <div class="modal-translate-row">
+            <select id="modalLangSelect">
+              <option value="">— Choose a language —</option>
+              <option value="en">English</option>
+              <option value="zu">isiZulu</option>
+              <option value="xh">isiXhosa</option>
+              <option value="af">Afrikaans</option>
+              <option value="nso">Sepedi</option>
+              <option value="st">Sesotho</option>
+              <option value="tn">Setswana</option>
+              <option value="ts">Xitsonga</option>
+              <option value="sw">Swahili</option>
+              <option value="fr">French</option>
+              <option value="pt">Portuguese</option>
+              <option value="yo">Yoruba</option>
+              <option value="ar">Arabic</option>
+            </select>
+            <button class="modal-translate-btn" onclick="translateModal()">Translate</button>
+          </div>
+          <div class="modal-translation-result" id="modalTranslationResult">
+            <div class="modal-translation-label" id="modalTranslationLabel"></div>
+            <div class="modal-translation-text"  id="modalTranslationText"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p><span>Lefa</span> — Reclaiming African Voices &nbsp;|&nbsp; AADHiH Hackathon 2026</p>
+    <p class="built-by">Built with 🤎 in South Africa by <span>Nontando Masuku</span></p>
+  </footer>
+
+  <script>
+    // ── DEMO STORIES ──
+    const demoStories = [
+      {
+        id: 1,
+        title: "How my gogo taught me to grind maize at dawn",
+        storyteller: "Thandiwe Dlamini",
+        community: "Nongoma",
+        province: "KwaZulu-Natal",
+        language: "isiZulu",
+        text: "Every morning before the sun came over the hill, my grandmother would wake me before anyone else in the house. She said the maize could hear you better in the quiet. We would grind together, her hands over mine, and she would sing — low, almost like she was talking to the grain. I never learned the words properly. Now I wish I had written them down.",
+        date: "12/06/2026",
+        lat: -27.9, lng: 31.6
+      },
+      {
+        id: 2,
+        title: "The tree that marked our family land in Limpopo",
+        storyteller: "Mpho Sefoka",
+        community: "Ga-Rankuwa area, Limpopo",
+        province: "Limpopo",
+        language: "Sepedi",
+        text: "There is a marula tree on the land my grandfather farmed that has been there longer than anyone can remember. He told me that when his own grandfather came to settle that land, the tree was already old. Every year at harvest the whole family would sit under it. When we moved to Johannesburg, we left the tree behind. My children have never seen it. Lefa is my way of making sure they know it exists.",
+        date: "10/06/2026",
+        lat: -24.1, lng: 29.8
+      },
+      {
+        id: 3,
+        title: "Mama's beef stew recipe that crossed three generations",
+        storyteller: "Gloria Nkosi",
+        community: "Soweto, Gauteng",
+        province: "Gauteng",
+        language: "isiZulu",
+        text: "My mother never measured anything when she cooked. A handful of this, a pinch of that. Her beef stew was famous in our street — neighbours would know when she was cooking from three houses away. I tried to write it down once and she laughed at me. Said the recipe lives in your hands not on paper. She passed before I learned it properly. This is the story of what I remember, and what I lost.",
+        date: "08/06/2026",
+        lat: -26.25, lng: 27.85
+      },
+      {
+        id: 4,
+        title: "The initiation songs my father never taught me",
+        storyteller: "Xolani Mthembu",
+        community: "Butterworth",
+        province: "Eastern Cape",
+        language: "isiXhosa",
+        text: "My father went through ulwaluko — the Xhosa initiation — when he was young in the Transkei. He carried those songs and teachings with him to Cape Town when he migrated for work. But he never passed them to me. He said the city was no place for those things. When he died, the songs went with him. I am building this archive so that at least the stories around the songs — the context, the meaning — can survive.",
+        date: "05/06/2026",
+        lat: -32.3, lng: 28.1
+      },
+      {
+        id: 5,
+        title: "Ouma se koeksisters en die stories daaragter",
+        storyteller: "Fatima Adams",
+        community: "Mitchells Plain",
+        province: "Western Cape",
+        language: "Afrikaans",
+        text: "My ouma made koeksisters every Saturday morning without fail. But what people don't know is that she learned it from her mother, who learned it from hers — Cape Malay women who carried the recipe through slavery and into freedom. Every koeksister in our house was a small act of remembering. Ek wil hê my kinders moet weet waar hulle vandaan kom.",
+        date: "03/06/2026",
+        lat: -34.05, lng: 18.63
+      },
+      {
+        id: 6,
+        title: "The rain ceremony my village still performs every November",
+        storyteller: "Ntsieni Ramabulana",
+        community: "Vhembe District",
+        province: "Limpopo",
+        language: "Tshivenda",
+        text: "Every year in November, before the rains are expected, the elders in our village gather at the sacred site near the mountain. The women brew traditional beer. The men prepare the offerings. Young people are not allowed to attend but we would watch from the hill above. My grandmother was one of the women who led the ceremony. I am one of the last people who watched her do it. I am recording this so the memory does not die with my generation.",
+        date: "01/06/2026",
+        lat: -22.9, lng: 30.4
+      },
+    ];
+
+    const langNames = {
+      en:'English', zu:'isiZulu', xh:'isiXhosa', af:'Afrikaans',
+      nso:'Sepedi', st:'Sesotho', tn:'Setswana', ts:'Xitsonga',
+      sw:'Swahili', fr:'French', pt:'Portuguese', yo:'Yoruba', ar:'Arabic'
+    };
+
+    let allStories = [];
+    let currentModalText = '';
+
+    function loadAll() {
+      const saved = JSON.parse(localStorage.getItem('lefaStories') || '[]');
+      allStories  = [...demoStories, ...saved];
+      updateStats(allStories);
+      renderCards(allStories);
+    }
+
+    function updateStats(stories) {
+      document.getElementById('statTotal').textContent     = stories.length;
+      document.getElementById('statProvinces').textContent = new Set(stories.map(s => s.province)).size;
+      document.getElementById('statLanguages').textContent = new Set(stories.map(s => s.language)).size;
+      document.getElementById('statPeople').textContent    = new Set(stories.map(s => s.storyteller)).size;
+    }
+
+    function filterArchive() {
+      const query    = document.getElementById('searchInput').value.toLowerCase();
+      const province = document.getElementById('filterProvince').value;
+      const lang     = document.getElementById('filterLang').value;
+
+      const filtered = allStories.filter(s => {
+        const matchSearch   = !query ||
+          s.title.toLowerCase().includes(query) ||
+          s.text.toLowerCase().includes(query)  ||
+          s.storyteller.toLowerCase().includes(query) ||
+          s.community.toLowerCase().includes(query);
+        const matchProvince = province === 'all' || s.province === province;
+        const matchLang     = lang     === 'all' || s.language === lang;
+        return matchSearch && matchProvince && matchLang;
+      });
+
+      renderCards(filtered);
+    }
+
+    function renderCards(stories) {
+      const grid = document.getElementById('storiesGrid');
+      document.getElementById('resultCount').textContent =
+        `${stories.length} ${stories.length === 1 ? 'story' : 'stories'} found`;
+
+      if (stories.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="big">📭</div>
+            <p>No stories match your search. Try different filters.</p>
+            <a href="record.html" class="btn">Be the first — Share a Story</a>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = stories.map(story => `
+        <div class="story-card">
+          <div class="card-top">
+            <div class="card-lang-badge">${story.language}</div>
+            <div class="card-title">${story.title}</div>
+          </div>
+          <div class="card-body">
+            <div class="card-excerpt">${story.text}</div>
+            <div class="card-meta">
+              <span class="card-location">📍 ${story.community}, ${story.province}</span>
+              <span class="card-date">${story.date}</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="read-btn"          onclick="openModal(${story.id})">Read Full Story →</button>
+            <button class="translate-mini-btn" onclick="openModalTranslate(${story.id})">🌍 Translate</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ── MODAL ──
+    function openModal(id, autoTranslate) {
+      const story = allStories.find(s => s.id === id);
+      if (!story) return;
+
+      currentModalText = story.text;
+
+      document.getElementById('modalTitle').textContent = story.title;
+      document.getElementById('modalMeta').innerHTML = `
+        <span class="modal-tag">📍 ${story.province}</span>
+        <span class="modal-tag">🗣️ ${story.language}</span>
+        <span class="modal-tag">📅 ${story.date}</span>
+      `;
+      document.getElementById('modalText').textContent        = story.text;
+      document.getElementById('modalStoryteller').innerHTML   =
+        `Shared by <strong>${story.storyteller}</strong> from ${story.community}`;
+      document.getElementById('modalLangSelect').value        = '';
+      document.getElementById('modalTranslationResult').classList.remove('visible');
+      document.getElementById('modalTranslationText').textContent  = '';
+      document.getElementById('modalTranslationLabel').textContent = '';
+
+      document.getElementById('modalOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+
+      if (autoTranslate) {
+        document.getElementById('modalLangSelect').focus();
+      }
+    }
+
+    function openModalTranslate(id) {
+      openModal(id, true);
+      setTimeout(() => {
+        document.querySelector('.modal-translate').scrollIntoView({ behavior: 'smooth' });
+      }, 200);
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target === document.getElementById('modalOverlay')) closeModal();
+    }
+
+    async function translateModal() {
+      const targetLang = document.getElementById('modalLangSelect').value;
+      if (!targetLang) { alert('Please choose a language first.'); return; }
+
+      const resultBox   = document.getElementById('modalTranslationResult');
+      const resultText  = document.getElementById('modalTranslationText');
+      const resultLabel = document.getElementById('modalTranslationLabel');
+
+      resultLabel.textContent = `Translating into ${langNames[targetLang]}...`;
+      resultText.textContent  = '⏳ Please wait...';
+      resultBox.classList.add('visible');
+
+      try {
+        const url  = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(currentModalText)}&langpair=en|${targetLang}`;
+        const res  = await fetch(url);
+        const data = await res.json();
+
+        if (data.responseStatus === 200) {
+          resultLabel.textContent = `📖 ${langNames[targetLang]} translation`;
+          resultText.textContent  = data.responseData.translatedText;
+        } else {
+          resultLabel.textContent = 'Translation note';
+          resultText.textContent  =
+            `Automatic translation into ${langNames[targetLang]} has limited support. ` +
+            `Try English, Afrikaans, or isiZulu for best results.`;
+        }
+      } catch {
+        resultText.textContent = 'Could not connect. Check your internet and try again.';
+      }
+    }
+
+    // close modal on Escape key
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    loadAll();
+  </script>
+
+</body>
+</html>

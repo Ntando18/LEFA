@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lefa — Story Map</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    .map-hero {
+      background: linear-gradient(160deg, var(--brown) 60%, var(--brown-mid) 100%);
+      color: var(--nude-light);
+      padding: 2.5rem 2rem;
+      text-align: center;
+    }
+    .map-hero h1 { font-size: 2.2rem; color: var(--gold); margin-bottom: 0.5rem; }
+    .map-hero p  { color: var(--nude); font-size: 1rem; }
+
+    #map {
+      height: 520px;
+      width: 100%;
+      border-top: 4px solid var(--gold);
+      border-bottom: 4px solid var(--gold);
+    }
+
+    .map-controls {
+      background: var(--nude-light);
+      padding: 1rem 2rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--nude-dark);
+    }
+    .map-controls label { font-size: 0.9rem; font-weight: 600; color: var(--brown); }
+    .map-controls select {
+      padding: 0.45rem 0.9rem;
+      border: 2px solid var(--nude-dark);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      cursor: pointer;
+    }
+    .map-controls select:focus { outline: none; border-color: var(--brown); }
+    .story-count { margin-left: auto; font-size: 0.9rem; color: var(--muted); font-style: italic; }
+
+    /* ── SIDE PANEL ── */
+    .story-panel {
+      display: none;
+      position: fixed;
+      top: 0; right: 0;
+      width: 380px;
+      height: 100vh;
+      background: var(--white);
+      box-shadow: -4px 0 24px rgba(92,51,23,0.15);
+      z-index: 9999;
+      overflow-y: auto;
+      flex-direction: column;
+    }
+    .story-panel.open { display: flex; }
+
+    .panel-header {
+      background: var(--brown);
+      color: var(--nude-light);
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .panel-header h3 { font-size: 1rem; color: var(--gold); }
+    .close-panel {
+      background: none; border: none;
+      color: var(--nude-light);
+      font-size: 1.4rem; cursor: pointer; line-height: 1;
+    }
+
+    .panel-body { padding: 1.5rem; flex: 1; }
+
+    .panel-title {
+      font-size: 1.2rem; font-weight: 700;
+      color: var(--brown); margin-bottom: 0.8rem; line-height: 1.4;
+    }
+
+    .panel-meta {
+      display: flex; flex-wrap: wrap;
+      gap: 0.5rem; margin-bottom: 1.2rem;
+    }
+    .meta-tag {
+      background: var(--nude-light);
+      border: 1px solid var(--nude-dark);
+      color: var(--brown);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600;
+    }
+
+    .panel-text {
+      font-size: 0.95rem; color: var(--text);
+      line-height: 1.9;
+      border-top: 2px solid var(--nude-light);
+      padding-top: 1rem;
+    }
+
+    .panel-storyteller {
+      margin-top: 1.2rem;
+      font-size: 0.85rem; color: var(--muted); font-style: italic;
+    }
+
+    /* ── TRANSLATE INSIDE PANEL ── */
+    .panel-translate {
+      margin-top: 1.5rem;
+      background: var(--nude-light);
+      border-radius: 10px;
+      padding: 1.2rem;
+      border: 1.5px solid var(--nude-dark);
+    }
+
+    .panel-translate h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--brown);
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .translate-row-panel {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .translate-row-panel select {
+      flex: 1;
+      padding: 0.55rem 0.8rem;
+      border: 2px solid var(--nude-dark);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+    }
+    .translate-row-panel select:focus { outline: none; border-color: var(--brown); }
+
+    .translate-go-btn {
+      background: var(--brown);
+      color: var(--nude-light);
+      border: none;
+      padding: 0.55rem 1rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .translate-go-btn:hover { background: var(--brown-mid); }
+
+    .translation-panel-result {
+      display: none;
+      margin-top: 1rem;
+      border-top: 1.5px solid var(--nude-dark);
+      padding-top: 1rem;
+    }
+    .translation-panel-result.visible { display: block; }
+
+    .translation-lang-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+
+    .translation-panel-text {
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.85;
+    }
+
+    .translating-spinner {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      background: var(--brown);
+      color: var(--nude-light);
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      padding: 1.2rem 2rem;
+      flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-number { font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+    .stat-label  { font-size: 0.8rem; color: var(--nude); text-transform: uppercase; letter-spacing: 1px; }
+
+    .demo-note {
+      background: var(--nude-light);
+      border-left: 4px solid var(--gold);
+      padding: 0.8rem 1.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .demo-note strong { color: var(--brown); }
+
+    /* legend */
+    .legend {
+      background: rgba(26,26,26,0.85);
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-size: 0.78rem;
+      color: #FAF6F1;
+      line-height: 2;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      margin-right: 6px;
+      border: 2px solid #FAF6F1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="logo">LE<span>FA</span></div>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="record.html">Share a Story</a></li>
+      <li><a href="map.html">Story Map</a></li>
+      <li><a href="stories.html">Archive</a></li>
+    </ul>
+  </nav>
+
+  <div class="map-hero">
+    <h1>📍 The Story Map</h1>
+    <p>Every pin is a voice. Every voice is a piece of heritage that almost disappeared.</p>
+  </div>
+
+  <div class="demo-note">
+    <strong>Demo stories loaded</strong> — these show how Lefa works. Add your own on the
+    <a href="record.html" style="color:var(--brown); font-weight:600;">Share a Story</a> page.
+  </div>
+
+  <div class="map-controls">
+    <label for="filterProvince">Province:</label>
+    <select id="filterProvince" onchange="filterStories()">
+      <option value="all">All Provinces</option>
+      <option value="Gauteng">Gauteng</option>
+      <option value="Limpopo">Limpopo</option>
+      <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+      <option value="Western Cape">Western Cape</option>
+      <option value="Eastern Cape">Eastern Cape</option>
+      <option value="Mpumalanga">Mpumalanga</option>
+      <option value="North West">North West</option>
+      <option value="Free State">Free State</option>
+      <option value="Northern Cape">Northern Cape</option>
+    </select>
+
+    <label for="filterLang">Language:</label>
+    <select id="filterLang" onchange="filterStories()">
+      <option value="all">All Languages</option>
+      <option value="English">English</option>
+      <option value="isiZulu">isiZulu</option>
+      <option value="isiXhosa">isiXhosa</option>
+      <option value="Sepedi">Sepedi</option>
+      <option value="Sesotho">Sesotho</option>
+      <option value="Setswana">Setswana</option>
+      <option value="Afrikaans">Afrikaans</option>
+      <option value="Xitsonga">Xitsonga</option>
+      <option value="Tshivenda">Tshivenda</option>
+    </select>
+
+    <span class="story-count" id="storyCount">Loading stories...</span>
+  </div>
+
+  <div id="map"></div>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-number" id="totalStories">0</div>
+      <div class="stat-label">Stories Archived</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="totalProvinces">0</div>
+      <div class="stat-label">Provinces</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="totalLanguages">0</div>
+      <div class="stat-label">Languages</div>
+    </div>
+  </div>
+
+  <!-- ── SIDE PANEL ── -->
+  <div class="story-panel" id="storyPanel">
+    <div class="panel-header">
+      <h3>📖 Story</h3>
+      <button class="close-panel" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+
+  <footer>
+    <p><span>Lefa</span> — Reclaiming African Voices &nbsp;|&nbsp; AADHiH Hackathon 2026</p>
+    <p class="built-by">Built with 🤎 in South Africa by <span>Nontando Masuku</span></p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ── DEMO STORIES ──
+    const demoStories = [
+      {
+        id: 1,
+        title: "How my gogo taught me to grind maize at dawn",
+        storyteller: "Thandiwe Dlamini",
+        community: "Nongoma",
+        province: "KwaZulu-Natal",
+        language: "isiZulu",
+        text: "Every morning before the sun came over the hill, my grandmother would wake me before anyone else in the house. She said the maize could hear you better in the quiet. We would grind together, her hands over mine, and she would sing — low, almost like she was talking to the grain. I never learned the words properly. Now I wish I had written them down.",
+        date: "12/06/2026",
+        lat: -27.9, lng: 31.6
+      },
+      {
+        id: 2,
+        title: "The tree that marked our family land in Limpopo",
+        storyteller: "Mpho Sefoka",
+        community: "Ga-Rankuwa area, Limpopo",
+        province: "Limpopo",
+        language: "Sepedi",
+        text: "There is a marula tree on the land my grandfather farmed that has been there longer than anyone can remember. He told me that when his own grandfather came to settle that land, the tree was already old. Every year at harvest the whole family would sit under it. When we moved to Johannesburg, we left the tree behind. My children have never seen it. Lefa is my way of making sure they know it exists.",
+        date: "10/06/2026",
+        lat: -24.1, lng: 29.8
+      },
+      {
+        id: 3,
+        title: "Mama's beef stew recipe that crossed three generations",
+        storyteller: "Gloria Nkosi",
+        community: "Soweto, Gauteng",
+        province: "Gauteng",
+        language: "isiZulu",
+        text: "My mother never measured anything when she cooked. A handful of this, a pinch of that. Her beef stew was famous in our street — neighbours would know when she was cooking from three houses away. I tried to write it down once and she laughed at me. Said the recipe lives in your hands not on paper. She passed before I learned it properly. This is the story of what I remember, and what I lost.",
+        date: "08/06/2026",
+        lat: -26.25, lng: 27.85
+      },
+      {
+        id: 4,
+        title: "The initiation songs my father never taught me",
+        storyteller: "Xolani Mthembu",
+        community: "Butterworth",
+        province: "Eastern Cape",
+        language: "isiXhosa",
+        text: "My father went through ulwaluko — the Xhosa initiation — when he was young in the Transkei. He carried those songs and teachings with him to Cape Town when he migrated for work. But he never passed them to me. He said the city was no place for those things. When he died, the songs went with him. I am building this archive so that at least the stories around the songs — the context, the meaning — can survive.",
+        date: "05/06/2026",
+        lat: -32.3, lng: 28.1
+      },
+      {
+        id: 5,
+        title: "Ouma se koeksisters en die stories daaragter",
+        storyteller: "Fatima Adams",
+        community: "Mitchells Plain",
+        province: "Western Cape",
+        language: "Afrikaans",
+        text: "My ouma made koeksisters every Saturday morning without fail. But what people don't know is that she learned it from her mother, who learned it from hers — Cape Malay women who carried the recipe through slavery and into freedom. Every koeksister in our house was a small act of remembering. Ek wil hê my kinders moet weet waar hulle vandaan kom.",
+        date: "03/06/2026",
+        lat: -34.05, lng: 18.63
+      },
+      {
+        id: 6,
+        title: "The rain ceremony my village still performs every November",
+        storyteller: "Ntsieni Ramabulana",
+        community: "Vhembe District",
+        province: "Limpopo",
+        language: "Tshivenda",
+        text: "Every year in November, before the rains are expected, the elders in our village gather at the sacred site near the mountain. The women brew traditional beer. The men prepare the offerings. Young people are not allowed to attend but we would watch from the hill above. My grandmother was one of the women who led the ceremony. I am one of the last people who watched her do it. I am recording this so the memory does not die with my generation.",
+        date: "01/06/2026",
+        lat: -22.9, lng: 30.4
+      },
+    ];
+
+    // ── MAP SETUP ──
+    const map = L.map('map', { center: [-29.0, 25.0], zoom: 6 });
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap contributors © CARTO',
+      subdomains: 'abcd', maxZoom: 19
+    }).addTo(map);
+
+    // language legend
+    const langColors = {
+      'isiZulu':   '#C49A45', 'isiXhosa':  '#A0522D',
+      'Sepedi':    '#E8A838', 'Sesotho':   '#C8972A',
+      'Setswana':  '#8B6914', 'Afrikaans': '#D4B89A',
+      'Xitsonga':  '#5C7A3E', 'Tshivenda': '#7A5C9E',
+      'English':   '#888888',
+    };
+
+    const legend = L.control({ position: 'bottomleft' });
+    legend.onAdd = function() {
+      const div = L.DomUtil.create('div', 'legend');
+      div.innerHTML = '<strong style="display:block;margin-bottom:4px;color:var(--gold);">Languages</strong>';
+      for (const [lang, color] of Object.entries(langColors)) {
+        div.innerHTML += `<span class="legend-dot" style="background:${color}"></span>${lang}<br/>`;
+      }
+      return div;
+    };
+    legend.addTo(map);
+
+    function makeIcon(color) {
+      return L.divIcon({
+        className: '',
+        html: `<div style="width:18px;height:18px;background:${color};border:3px solid #FAF6F1;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.5);"></div>`,
+        iconSize: [18,18], iconAnchor: [9,9], popupAnchor: [0,-12],
+      });
+    }
+
+    let allMarkers = [];
+    let allStories = [];
+
+    function loadStories() {
+      const saved = JSON.parse(localStorage.getItem('lefaStories') || '[]');
+      allStories = [...demoStories, ...saved];
+      renderMarkers(allStories);
+      updateStats(allStories);
+    }
+
+    function renderMarkers(stories) {
+      allMarkers.forEach(m => map.removeLayer(m));
+      allMarkers = [];
+
+      if (stories.length === 0) {
+        document.getElementById('storyCount').textContent = 'No stories match this filter';
+        return;
+      }
+
+      stories.forEach(story => {
+        const color  = langColors[story.language] || '#7B3F00';
+        const marker = L.marker([story.lat, story.lng], { icon: makeIcon(color) });
+
+        marker.bindPopup(`
+          <div style="font-family:'Segoe UI',Arial,sans-serif;min-width:200px;">
+            <div style="font-weight:700;color:#5C3317;font-size:0.95rem;margin-bottom:6px;line-height:1.4;">${story.title}</div>
+            <div style="font-size:0.8rem;color:#8A6E5A;">
+              📍 ${story.community}, ${story.province}<br/>
+              🗣️ ${story.language} &nbsp;|&nbsp; 👤 ${story.storyteller}
+            </div>
+            <button onclick="openPanel(${story.id})" style="margin-top:10px;background:#7B3F00;color:#FAF6F1;border:none;padding:6px 14px;border-radius:4px;font-size:0.82rem;cursor:pointer;font-family:inherit;width:100%;">
+              Read Full Story →
+            </button>
+          </div>
+        `, { maxWidth: 260 });
+
+        marker.addTo(map);
+        allMarkers.push(marker);
+      });
+
+      document.getElementById('storyCount').textContent =
+        `${stories.length} ${stories.length === 1 ? 'story' : 'stories'} on the map`;
+    }
+
+    function filterStories() {
+      const province = document.getElementById('filterProvince').value;
+      const lang     = document.getElementById('filterLang').value;
+      const filtered = allStories.filter(s =>
+        (province === 'all' || s.province === province) &&
+        (lang     === 'all' || s.language === lang)
+      );
+      renderMarkers(filtered);
+    }
+
+    function updateStats(stories) {
+      document.getElementById('totalStories').textContent   = stories.length;
+      document.getElementById('totalProvinces').textContent = new Set(stories.map(s => s.province)).size;
+      document.getElementById('totalLanguages').textContent = new Set(stories.map(s => s.language)).size;
+    }
+
+    // ── SIDE PANEL WITH TRANSLATION ──
+    let currentStoryText = '';
+
+    const translateLangOptions = `
+      <option value="">— Choose a language —</option>
+      <option value="en">English</option>
+      <option value="zu">isiZulu</option>
+      <option value="xh">isiXhosa</option>
+      <option value="af">Afrikaans</option>
+      <option value="nso">Sepedi</option>
+      <option value="st">Sesotho</option>
+      <option value="tn">Setswana</option>
+      <option value="ts">Xitsonga</option>
+      <option value="sw">Swahili</option>
+      <option value="fr">French</option>
+      <option value="pt">Portuguese</option>
+      <option value="yo">Yoruba</option>
+      <option value="ar">Arabic</option>
+    `;
+
+    const langDisplayNames = {
+      en:'English', zu:'isiZulu', xh:'isiXhosa', af:'Afrikaans',
+      nso:'Sepedi', st:'Sesotho', tn:'Setswana', ts:'Xitsonga',
+      sw:'Swahili', fr:'French', pt:'Portuguese', yo:'Yoruba', ar:'Arabic'
+    };
+
+    function openPanel(id) {
+      const story = allStories.find(s => s.id === id);
+      if (!story) return;
+
+      currentStoryText = story.text;
+
+      document.getElementById('panelBody').innerHTML = `
+        <div class="panel-title">${story.title}</div>
+        <div class="panel-meta">
+          <span class="meta-tag">📍 ${story.province}</span>
+          <span class="meta-tag">🗣️ ${story.language}</span>
+          <span class="meta-tag">📅 ${story.date}</span>
+        </div>
+        <div class="panel-text" id="originalText">${story.text}</div>
+        <div class="panel-storyteller">
+          Shared by <strong>${story.storyteller}</strong> from ${story.community}
+        </div>
+
+        <!-- TRANSLATE BLOCK -->
+        <div class="panel-translate">
+          <h4>🌍 Read this story in another language</h4>
+          <div class="translate-row-panel">
+            <select id="panelLangSelect">${translateLangOptions}</select>
+            <button class="translate-go-btn" onclick="translatePanel()">Translate</button>
+          </div>
+          <div class="translation-panel-result" id="panelTranslationResult">
+            <div class="translation-lang-label" id="panelTranslationLabel"></div>
+            <div class="translation-panel-text" id="panelTranslationText"></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('storyPanel').classList.add('open');
+    }
+
+    async function translatePanel() {
+      const targetLang = document.getElementById('panelLangSelect').value;
+      if (!targetLang) { alert('Please choose a language first.'); return; }
+
+      const resultBox   = document.getElementById('panelTranslationResult');
+      const resultText  = document.getElementById('panelTranslationText');
+      const resultLabel = document.getElementById('panelTranslationLabel');
+
+      resultLabel.textContent = `Translating into ${langDisplayNames[targetLang] || targetLang}...`;
+      resultText.innerHTML    = '<span class="translating-spinner">⏳ Please wait...</span>';
+      resultBox.classList.add('visible');
+
+      try {
+        const pair = `en|${targetLang}`;
+        const url  = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(currentStoryText)}&langpair=${pair}`;
+        const res  = await fetch(url);
+        const data = await res.json();
+
+        if (data.responseStatus === 200) {
+          resultLabel.textContent = `📖 ${langDisplayNames[targetLang] || targetLang} translation`;
+          resultText.textContent  = data.responseData.translatedText;
+        } else {
+          resultLabel.textContent = 'Translation note';
+          resultText.textContent  =
+            `Automatic translation into ${langDisplayNames[targetLang]} is limited for this language. ` +
+            `Try English, Afrikaans, or Zulu for best results.`;
+        }
+      } catch (err) {
+        resultText.textContent = 'Could not connect. Please check your internet and try again.';
+      }
+    }
+
+    function closePanel() {
+      document.getElementById('storyPanel').classList.remove('open');
+    }
+
+    map.on('click', closePanel);
+    loadStories();
+  </script>
+
+</body>
+</html>
